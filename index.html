@@ -3,238 +3,306 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediTurno | Reserva de Citas Médicas Sin Filas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>Rehusa Hogar | Economía Circular, Trueque y Donación</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- HEADER RESPONSIVE -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#inicio" class="logo" aria-label="MediTurno Inicio">
-        <span class="logo-icon" aria-hidden="true">+</span>
-        <span class="logo-text">Medi<strong>Turno</strong></span>
-      </a>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
-      <button 
-        type="button" 
-        class="menu-toggle" 
-        id="menuToggle" 
-        aria-expanded="false" 
-        aria-controls="mainNav"
-        aria-label="Abrir menú de navegación">
-        <span class="hamburger"></span>
-        <span class="menu-label">Menú</span>
+  <!-- BARRA SUPERIOR (NAVBAR) -->
+  <header class="navbar" role="banner">
+    <div class="nav-container">
+      <div class="nav-brand">
+        <span class="brand-icon" aria-hidden="true">♻️</span>
+        <span class="brand-name">Rehusa <strong>Hogar</strong></span>
+      </div>
+
+      <button
+        id="hamburger-btn"
+        class="hamburger-btn"
+        aria-label="Abrir menú de navegación"
+        aria-expanded="false"
+        aria-controls="nav-menu"
+      >
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
       </button>
 
-      <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
-        <ul class="nav-list">
-          <li><a href="#inicio" class="nav-link active">Inicio</a></li>
-          <li><a href="#especialidades" class="nav-link">Especialidades</a></li>
-          <li>
-            <a href="#mis-citas" class="nav-link">
-              Mis Citas <span class="badge" id="navCitasCount" aria-label="Citas reservadas">0</span>
-            </a>
-          </li>
-          <li><a href="#admision" class="nav-link">Admisión</a></li>
-        </ul>
-      </nav>
+      <div id="nav-menu" class="nav-menu">
+        <nav class="nav-links" aria-label="Enlaces de sección">
+          <a href="#main-content" class="nav-link active">Catálogo y Acuerdos</a>
+          <a href="#reglas-claras" class="nav-link">Condiciones Fijas</a>
+        </nav>
+
+        <!-- SELECTOR DE SEGMENTOS -->
+        <div class="segment-switcher-wrapper">
+          <label for="segment-select" class="sr-only">Seleccionar vista de usuario</label>
+          <select id="segment-select" class="segment-select" aria-label="Cambiar vista por perfil de usuario">
+            <option value="seg1">1. Oferentes (Donar / Trueque)</option>
+            <option value="seg2">2. Interesados (Inclusivo / Voz)</option>
+            <option value="seg3">3. Organización Intermediaria</option>
+          </select>
+
+          <div class="segment-tabs" role="tablist" aria-label="Perfiles de usuario">
+            <button role="tab" class="tab-btn active" data-target="seg1" aria-selected="true">Oferentes</button>
+            <button role="tab" class="tab-btn" data-target="seg2" aria-selected="false">Interesados (Inclusivo)</button>
+            <button role="tab" class="tab-btn" data-target="seg3" aria-selected="false">Intermediaria</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- SECCIÓN HERO Y BUSCADOR -->
-    <section id="inicio" class="hero-section">
-      <div class="container">
-        <div class="hero-content">
-          <span class="hero-tag">Atención médica rápida y sencilla</span>
-          <h1>Reserva tu cita médica sin filas ni llamadas</h1>
-          <p class="hero-subtitle">
-            Elige tu especialidad, selecciona la fecha y confirma tu horario disponible en menos de un minuto.
+  <!-- CONTENIDO PRINCIPAL -->
+  <main id="main-content" class="main-container" tabindex="-1">
+    <!-- Banner de feedback inmediato accesible -->
+    <div id="live-toast" class="live-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 1: SEGMENTO 1 - USUARIOS CON OBJETOS DISPONIBLES (OFERENTES)  -->
+    <!-- =================================================================== -->
+    <section id="view-seg1" class="view-section active" aria-labelledby="title-seg1">
+      <div class="section-header">
+        <h1 id="title-seg1">Panel de Oferentes: Publica y Gestiona tus Objetos</h1>
+        <p class="subtitle">Registra una sola vez la ficha técnica; nuestro asistente IA responde dudas frecuentes y protege tus acuerdos.</p>
+      </div>
+
+      <!-- Buscador / Registro Rápido en 1 fila (Requisitos de wireframe) -->
+      <form id="form-registro-unico" class="search-bar-row" aria-label="Registro rápido de objeto en catálogo">
+        <input
+          type="text"
+          id="reg-nombre"
+          class="input-control"
+          placeholder="Ej. Mesa de comedor roble (140x80cm)..."
+          aria-label="Nombre y medidas del objeto"
+          required
+        />
+        <select id="reg-modalidad" class="input-control" aria-label="Modalidad de entrega">
+          <option value="Donación">Modalidad: Donación</option>
+          <option value="Trueque">Modalidad: Trueque</option>
+        </select>
+        <input
+          type="text"
+          id="reg-estado-fisico"
+          class="input-control"
+          placeholder="Estado y recojo (Ej. Buen estado, retiro en Surco)"
+          aria-label="Descripción única de estado y condiciones de entrega"
+          required
+        />
+        <button type="submit" class="btn btn-primary">
+          + Publicar Ficha Única
+        </button>
+      </form>
+
+      <!-- Tarjeta Destacada: Recomendación Inteligente IA + Chat IA Automatizado -->
+      <article class="ai-highlight-card" aria-label="Recomendación y Asistente Inteligente IA">
+        <div class="ai-card-header">
+          <span class="badge badge-ai">🤖 Asistente IA de Respuestas y Emparejamiento</span>
+          <span class="badge badge-success">94% Disponibilidad de Match Local</span>
+        </div>
+        <div class="ai-card-body">
+          <div class="ai-explanation">
+            <h2>Por qué sugerimos activar respuestas automáticas hoy</h2>
+            <p>
+              <strong>Explicación IA:</strong> El 78% de los muebles y ropa se desechan porque los oferentes no pueden responder 15 veces las mismas preguntas sobre medidas o transporte. Al registrar tu ficha una sola vez, el <strong>Chat IA Automatizado</strong> responde al instante usando tus datos verificados y las reglas fijas de la organización.
+            </p>
+          </div>
+          <!-- Simulador interactivo del Chat IA Automatizado -->
+          <div class="ai-chat-box" aria-label="Simulador de Chat IA Automatizado">
+            <div id="ai-chat-log" class="ai-chat-log" role="log" aria-live="polite">
+              <p class="chat-msg bot"><strong>IA Rehusa:</strong> Hola. Responderé automáticamente a los interesados sobre tus objetos publicados.</p>
+            </div>
+            <div class="ai-chat-controls">
+              <input
+                type="text"
+                id="ai-chat-input"
+                class="input-control"
+                placeholder="Prueba preguntar como interesado: ¿Cabe en un auto?"
+                aria-label="Probar pregunta al chat IA automatizado"
+              />
+              <button type="button" id="btn-test-chat" class="btn btn-secondary">Simular Duda</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Grilla de 3 columnas en escritorio (1 en móvil) de objetos del oferente -->
+      <div class="grid-header">
+        <h2>Tu Catálogo Activo y Gestión de Tratos</h2>
+        <span class="helper-text">Usa "Cancelación de Emergencia" si ocurre un imprevisto y debemos reasignar sin penalización.</span>
+      </div>
+      <div id="seg1-catalog-grid" class="cards-grid-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 2: SEGMENTO 2 - ENFOQUE INCLUSIVO (INTERESADOS EN TRUEQUE/DON.) -->
+    <!-- =================================================================== -->
+    <section id="view-seg2" class="view-section hidden" aria-labelledby="title-seg2">
+      <!-- Barra superior con controles reales de accesibilidad -->
+      <div class="a11y-toolbar" role="region" aria-label="Herramientas de accesibilidad visual y lectura">
+        <span class="a11y-label">Accesibilidad Activa:</span>
+        <button type="button" id="btn-large-text" class="btn btn-outline" aria-pressed="false">
+          🔍 Texto Grande (+25%)
+        </button>
+        <button type="button" id="btn-high-contrast" class="btn btn-outline" aria-pressed="false">
+          🌓 Modo Alto Contraste
+        </button>
+        <button type="button" id="btn-voice-stop" class="btn btn-danger-outline">
+          ⏹️ Detener Voz
+        </button>
+      </div>
+
+      <div class="section-header">
+        <h1 id="title-seg2">Catálogo Accesible: Donaciones y Trueques</h1>
+        <p class="subtitle">Información clara con imagen referencial, condiciones fijas y lectura por voz en un solo toque.</p>
+      </div>
+
+      <!-- Panel Interactivo: Asistente Guiado por Voz / Texto Simple -->
+      <aside class="voice-assistant-panel" aria-label="Asistente Guiado por Voz y Texto Simple">
+        <div class="voice-panel-info">
+          <h2>🔊 Asistente Guiado por Voz / Texto Simple</h2>
+          <p id="voice-simple-output" class="simple-text-box">
+            Toca el botón verde para escuchar un resumen sencillo de los muebles y objetos disponibles hoy, o presiona "Escuchar Ficha" en cualquier tarjeta.
           </p>
         </div>
+        <div class="voice-panel-actions">
+          <button type="button" id="btn-read-summary" class="btn btn-primary btn-large-touch">
+            🗣️ Leer Resumen en Voz Alta
+          </button>
+        </div>
+      </aside>
 
-        <form id="searchForm" class="search-card" aria-label="Buscador de citas médicas">
-          <div class="search-grid">
+      <!-- 2 SECCIONES SEPARADAS: DONACIÓN vs TRUEQUE (Diseño lineal 1 columna) -->
+      <div class="inclusive-dual-sections">
+        <section aria-labelledby="heading-donacion" class="catalog-block">
+          <div class="block-banner block-donacion">
+            <h2 id="heading-donacion">🎁 Sección 1: Objetos para Donación Gratuita</h2>
+            <p>Entrega directa sin costo. Solo coordina el horario fijo de recojo.</p>
+          </div>
+          <div id="seg2-donacion-list" class="single-column-stack"></div>
+        </section>
+
+        <section aria-labelledby="heading-trueque" class="catalog-block">
+          <div class="block-banner block-trueque">
+            <h2 id="heading-trueque">🤝 Sección 2: Objetos para Trueque Justo</h2>
+            <p>Intercambio directo bajo condiciones fijas verificadas por la organización.</p>
+          </div>
+          <div id="seg2-trueque-list" class="single-column-stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 3: SEGMENTO 3 - ORGANIZACIÓN INTERMEDIARIA (OPERADOR/TÉCNICO) -->
+    <!-- =================================================================== -->
+    <section id="view-seg3" class="view-section hidden" aria-labelledby="title-seg3">
+      <div class="section-header">
+        <h1 id="title-seg3">Centro de Control: Organización Intermediaria</h1>
+        <p class="subtitle">Estandarización de condiciones fijas para evitar descartes, validación IA y seguimiento operativo.</p>
+      </div>
+
+      <!-- Fila superior con 3 tarjetas KPI (2 indicadores + 1 Alerta Predictiva IA con botón Aprobar) -->
+      <div class="kpi-grid-3">
+        <article class="kpi-card">
+          <span class="kpi-label">Objetos Salvados del Descarte</span>
+          <strong class="kpi-value" id="kpi-saved-count">142</strong>
+          <span class="kpi-trend status-ok">● +18% este mes con reglas fijas</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Acuerdos con Condiciones Fijas Activas</span>
+          <strong class="kpi-value" id="kpi-agreements-count">28</strong>
+          <span class="kpi-trend">Plazo máx. 48h · Responsabilidad definida</span>
+        </article>
+
+        <article class="kpi-card kpi-ai-alert" aria-label="Alerta Predictiva IA">
+          <div class="kpi-ai-top">
+            <span class="badge badge-danger">⚠️ Alerta Predictiva IA</span>
+            <span class="confidence-pill">Confianza: 91%</span>
+          </div>
+          <p class="kpi-ai-text">
+            Riesgo de abandono en <strong>Sofá 2 Cuerpos (Zona Norte)</strong> por falta de transporte acordado. Sugerencia: asignar protocolo de flete solidario y plazo fijo de 24h.
+          </p>
+          <button type="button" id="btn-approve-ai" class="btn btn-primary btn-full">
+            ✓ Aprobar Intervención Humana
+          </button>
+        </article>
+      </div>
+
+      <!-- Debajo 2 columnas en escritorio (1 en móvil) -->
+      <div id="reglas-claras" class="operator-workspace-grid">
+        <!-- Izquierda: Lista interactiva con interruptores Operativo / Mantenimiento (En Revisión) -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Inventario y Condiciones Fijas de Entrega</h2>
+            <span class="badge badge-neutral">Tiempo Real</span>
+          </div>
+          <div id="seg3-items-list" class="operator-list"></div>
+        </div>
+
+        <!-- Derecha: Formulario rápido para registrar nuevas condiciones fijas / incidencias -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Fijar Nueva Regla / Protocolo de Trueque</h2>
+          </div>
+          <form id="form-fixed-condition" class="stacked-form">
             <div class="form-group">
-              <label for="filterSpecialty">1. Especialidad médica</label>
-              <select id="filterSpecialty" name="specialty">
-                <option value="todas">Todas las especialidades</option>
-                <option value="Cardiología">Cardiología</option>
-                <option value="Dermatología">Dermatología</option>
-                <option value="Medicina General">Medicina General</option>
+              <label for="cond-categoria">Categoría de Objeto</label>
+              <select id="cond-categoria" class="input-control">
+                <option value="Muebles Voluminosos">Muebles Voluminosos</option>
+                <option value="Electrodomésticos">Electrodomésticos</option>
+                <option value="Ropa y Textiles">Ropa y Textiles</option>
+                <option value="Menaje del Hogar">Menaje del Hogar</option>
               </select>
             </div>
 
             <div class="form-group">
-              <label for="filterDate">2. Fecha de atención</label>
-              <input type="date" id="filterDate" name="date" required />
+              <label for="cond-tiempo">Plazo Fijo de Recojo / Intercambio</label>
+              <input
+                type="text"
+                id="cond-tiempo"
+                class="input-control"
+                placeholder="Ej. Máximo 48 horas tras confirmar"
+                required
+              />
             </div>
 
-            <div class="form-group search-action">
-              <button type="submit" class="btn btn-primary btn-block">
-                Buscar Horarios
-              </button>
+            <div class="form-group">
+              <label for="cond-responsabilidad">Responsabilidad de Traslado y Estado</label>
+              <input
+                type="text"
+                id="cond-responsabilidad"
+                class="input-control"
+                placeholder="Ej. Receptor asume traslado; entrega en primer piso"
+                required
+              />
             </div>
-          </div>
-        </form>
-      </div>
-    </section>
 
-    <!-- CATÁLOGO DE MÉDICOS Y HORARIOS EN TIEMPO REAL -->
-    <section id="especialidades" class="section-block" aria-labelledby="catalogHeading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="catalogHeading">Médicos y Horarios Disponibles</h2>
-            <p id="resultsSummary" class="section-desc">Mostrando turnos disponibles para hoy.</p>
-          </div>
-          <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm">
-            Ver todos los médicos
-          </button>
-        </div>
-
-        <div id="doctorsGrid" class="doctors-grid" role="list">
-          <!-- Renderizado dinámico mediante app.js -->
-        </div>
-      </div>
-    </section>
-
-    <!-- SECCIÓN MIS CITAS -->
-    <section id="mis-citas" class="section-block section-alt" aria-labelledby="appointmentsHeading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="appointmentsHeading">Mis Citas Programadas</h2>
-            <p class="section-desc">Consulta tus comprobantes, requisitos médicos o reprograma tu turno.</p>
-          </div>
-        </div>
-
-        <div id="appointmentsContainer" class="appointments-grid">
-          <!-- Renderizado dinámico mediante app.js -->
-        </div>
-      </div>
-    </section>
-
-    <!-- SECCIÓN ADMISIÓN E INFORMACIÓN ÚTIL -->
-    <section id="admision" class="section-block" aria-labelledby="admissionHeading">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 id="admissionHeading">Guía de Admisión y Requisitos</h2>
-            <p class="section-desc">Todo lo que necesitas saber antes de acudir a tu consulta presencial.</p>
-          </div>
-        </div>
-
-        <div class="admission-grid">
-          <article class="info-card">
-            <h3>1. Documentación Obligatoria</h3>
-            <p>Presenta tu <strong>DNI original vigente</strong> o carné de extranjería en el módulo de admisión preferencial.</p>
-          </article>
-
-          <article class="info-card">
-            <h3>2. Tiempo de Anticipación</h3>
-            <p>Acude <strong>20 minutos antes</strong> de la hora reservada para validar tus signos vitales sin prisa.</p>
-          </article>
-
-          <article class="info-card">
-            <h3>3. Acompañamiento</h3>
-            <p>Los adultos mayores o pacientes con movilidad reducida pueden ingresar con un acompañante.</p>
-          </article>
+            <button type="submit" class="btn btn-primary btn-full">
+              + Publicar Condición Fija para Ambas Partes
+            </button>
+          </form>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- MODAL DE RESERVA Y COMPROBANTE DIGITAL -->
-  <div id="bookingModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="modalTitle">Confirmar Reserva de Cita</h2>
-        <button type="button" id="closeModalBtn" class="btn-close" aria-label="Cerrar ventana">&times;</button>
-      </div>
-
-      <!-- PASO 1: FORMULARIO DE DATOS DEL PACIENTE -->
-      <div id="bookingFormStep" class="modal-body">
-        <div class="booking-summary-box" id="selectedSlotSummary">
-          <!-- Detalles del médico, especialidad, fecha y hora -->
-        </div>
-
-        <form id="confirmBookingForm" novalidate>
-          <div class="form-group">
-            <label for="patientName">Nombre y Apellidos completos *</label>
-            <input 
-              type="text" 
-              id="patientName" 
-              name="patientName" 
-              placeholder="Ej. María Elena Quispe" 
-              autocomplete="name"
-              required 
-            />
-            <span class="error-msg" id="nameError" aria-live="polite"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="patientDni">Número de DNI (8 dígitos) *</label>
-            <input 
-              type="text" 
-              id="patientDni" 
-              name="patientDni" 
-              inputmode="numeric" 
-              maxlength="8" 
-              placeholder="Ej. 45891234" 
-              required 
-            />
-            <span class="error-msg" id="dniError" aria-live="polite"></span>
-          </div>
-
-          <div class="modal-actions">
-            <button type="button" id="cancelModalBtn" class="btn btn-outline">Cancelar</button>
-            <button type="submit" class="btn btn-primary" id="submitBookingBtn">Confirmar Cita</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- PASO 2: COMPROBANTE DIGITAL Y CHECKLIST DE PREPARACIÓN -->
-      <div id="receiptStep" class="modal-body" hidden>
-        <div class="receipt-banner">
-          <span class="receipt-check" aria-hidden="true">✓</span>
-          <div>
-            <h3>¡Cita Confirmada con Éxito!</h3>
-            <p>Código de atención: <strong id="receiptCode">MT-0000</strong></p>
-          </div>
-        </div>
-
-        <div class="receipt-details" id="receiptDetails">
-          <!-- Datos de la cita confirmada -->
-        </div>
-
-        <div class="prep-checklist-box">
-          <h4>Checklist de Preparación Médica</h4>
-          <p class="checklist-hint">Marca cada punto antes de salir de casa:</p>
-          <ul class="checklist" id="prepChecklist">
-            <!-- Requisitos dinámicos según especialidad -->
-          </ul>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" id="goToMyAppointmentsBtn" class="btn btn-primary btn-block">
-            Ir a Mis Citas
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- FOOTER -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p><strong>MediTurno</strong> — Plataforma de agendamiento clínico accesible.</p>
-      <p class="footer-note">Atención preferencial para adultos mayores y pacientes crónicos.</p>
-    </div>
-  </footer>
+  <!-- NAVEGACIÓN INFERIOR TÁCTIL EN MÓVIL (375px) -->
+  <nav class="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+    <button type="button" class="bottom-nav-btn active" data-target="seg1">
+      <span aria-hidden="true">📦</span>
+      <span>Oferentes</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-target="seg2">
+      <span aria-hidden="true">🔊</span>
+      <span>Inclusivo</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-target="seg3">
+      <span aria-hidden="true">🛡️</span>
+      <span>Intermediaria</span>
+    </button>
+  </nav>
 
   <script src="app.js"></script>
 </body>

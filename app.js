@@ -1,467 +1,430 @@
-/**
- * MediTurno - Lógica de reserva de citas médicas accesible
- */
+/* ==========================================================================
+   LÓGICA INTERACTIVA: REHUSA HOGAR
+   Gestión de 3 Segmentos, Catálogo Único, Chat IA, Voz WCAG y Reglas Fijas
+   ========================================================================== */
 
-// Base de datos inicial de médicos y protocolos de preparación médica
-const DOCTORS_DATA = [
-  {
-    id: 'doc-1',
-    name: 'Dr. Carlos Mendoza Ríos',
-    initials: 'CM',
-    specialty: 'Cardiología',
-    cmp: 'CMP 41892',
-    office: 'Consultorio 204 - Piso 2',
-    slots: ['08:30', '09:30', '11:00', '15:30'],
-    preparation: [
-      'Acudir en ayunas de 8 horas (solo puede beber agua pura).',
-      'Traer lista de medicamentos actuales o recetas previas.',
-      'Evitar café o bebidas energéticas 12 horas antes.'
-    ]
-  },
-  {
-    id: 'doc-2',
-    name: 'Dra. Elena Vargas Paredes',
-    initials: 'EV',
-    specialty: 'Dermatología',
-    cmp: 'CMP 53210',
-    office: 'Consultorio 108 - Piso 1',
-    slots: ['09:00', '10:30', '14:00', '16:30'],
-    preparation: [
-      'Acudir con el rostro o zona a evaluar limpia, sin cremas ni maquillaje.',
-      'Traer DNI original vigente 20 minutos antes de la cita.'
-    ]
-  },
-  {
-    id: 'doc-3',
-    name: 'Dr. Jorge Salazar Luna',
-    initials: 'JS',
-    specialty: 'Medicina General',
-    cmp: 'CMP 38914',
-    office: 'Consultorio 102 - Piso 1 (Acceso Preferencial)',
-    slots: ['08:00', '09:00', '10:00', '11:30', '15:00'],
-    preparation: [
-      'Acudir en ayunas si requiere control de glucosa o colesterol.',
-      'Presentar DNI original y resultados de análisis anteriores.'
-    ]
-  },
-  {
-    id: 'doc-4',
-    name: 'Dra. Patricia Navarro Soto',
-    initials: 'PN',
-    specialty: 'Cardiología',
-    cmp: 'CMP 49011',
-    office: 'Consultorio 206 - Piso 2',
-    slots: ['10:00', '12:00', '16:00'],
-    preparation: [
-      'Acudir en ayunas de 8 horas para perfil lipídico.',
-      'Usar ropa cómoda y holgada para toma de electrocardiograma.'
-    ]
-  }
-];
-
-// Estado global de la aplicación
 const state = {
-  selectedSpecialty: 'todas',
-  selectedDate: '',
-  appointments: JSON.parse(localStorage.getItem('mediturno_appointments')) || [],
-  pendingSlot: null,       // { doctorId, time }
-  reschedulingId: null     // ID de cita si está en modo reprogramación
-};
-
-// Referencias al DOM
-const dom = {
-  menuToggle: document.getElementById('menuToggle'),
-  mainNav: document.getElementById('mainNav'),
-  searchForm: document.getElementById('searchForm'),
-  filterSpecialty: document.getElementById('filterSpecialty'),
-  filterDate: document.getElementById('filterDate'),
-  resetFiltersBtn: document.getElementById('resetFiltersBtn'),
-  resultsSummary: document.getElementById('resultsSummary'),
-  doctorsGrid: document.getElementById('doctorsGrid'),
-  appointmentsContainer: document.getElementById('appointmentsContainer'),
-  navCitasCount: document.getElementById('navCitasCount'),
-
-  // Modal
-  bookingModal: document.getElementById('bookingModal'),
-  modalTitle: document.getElementById('modalTitle'),
-  closeModalBtn: document.getElementById('closeModalBtn'),
-  cancelModalBtn: document.getElementById('cancelModalBtn'),
-  bookingFormStep: document.getElementById('bookingFormStep'),
-  selectedSlotSummary: document.getElementById('selectedSlotSummary'),
-  confirmBookingForm: document.getElementById('confirmBookingForm'),
-  patientName: document.getElementById('patientName'),
-  patientDni: document.getElementById('patientDni'),
-  nameError: document.getElementById('nameError'),
-  dniError: document.getElementById('dniError'),
-
-  // Comprobante
-  receiptStep: document.getElementById('receiptStep'),
-  receiptCode: document.getElementById('receiptCode'),
-  receiptDetails: document.getElementById('receiptDetails'),
-  prepChecklist: document.getElementById('prepChecklist'),
-  goToMyAppointmentsBtn: document.getElementById('goToMyAppointmentsBtn')
-};
-
-// Inicialización
-function init() {
-  const todayISO = getTodayISO();
-  dom.filterDate.min = todayISO;
-  dom.filterDate.value = todayISO;
-  state.selectedDate = todayISO;
-
-  bindEvents();
-  renderDoctors();
-  renderAppointments();
-}
-
-function getTodayISO() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60 * 1000);
-  return local.toISOString().split('T')[0];
-}
-
-function formatReadableDate(isoDate) {
-  if (!isoDate) return '';
-  const [year, month, day] = isoDate.split('-');
-  const months = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
-  ];
-  return `${parseInt(day, 10)} de ${months[parseInt(month, 10) - 1]} de ${year}`;
-}
-
-// Eventos de interfaz
-function bindEvents() {
-  // Menú móvil
-  dom.menuToggle.addEventListener('click', () => {
-    const isOpen = dom.mainNav.classList.toggle('is-open');
-    dom.menuToggle.setAttribute('aria-expanded', String(isOpen));
-  });
-
-  // Cerrar menú móvil al hacer clic en un enlace
-  dom.mainNav.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-      dom.mainNav.classList.remove('is-open');
-      dom.menuToggle.setAttribute('aria-expanded', 'false');
-    });
-  });
-
-  // Buscador Hero
-  dom.searchForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    state.selectedSpecialty = dom.filterSpecialty.value;
-    state.selectedDate = dom.filterDate.value || getTodayISO();
-    renderDoctors();
-    document.getElementById('especialidades').scrollIntoView({ behavior: 'smooth' });
-  });
-
-  // Restablecer filtros
-  dom.resetFiltersBtn.addEventListener('click', () => {
-    dom.filterSpecialty.value = 'todas';
-    const today = getTodayISO();
-    dom.filterDate.value = today;
-    state.selectedSpecialty = 'todas';
-    state.selectedDate = today;
-    renderDoctors();
-  });
-
-  // Cerrar modal
-  dom.closeModalBtn.addEventListener('click', closeModal);
-  dom.cancelModalBtn.addEventListener('click', closeModal);
-  dom.bookingModal.addEventListener('click', (e) => {
-    if (e.target === dom.bookingModal) closeModal();
-  });
-
-  // Solo números en DNI
-  dom.patientDni.addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
-  });
-
-  // Confirmar reserva
-  dom.confirmBookingForm.addEventListener('submit', handleBookingSubmit);
-
-  // Ir a Mis Citas desde comprobante
-  dom.goToMyAppointmentsBtn.addEventListener('click', () => {
-    closeModal();
-    document.getElementById('mis-citas').scrollIntoView({ behavior: 'smooth' });
-  });
-}
-
-// Renderizado del catálogo de médicos y horarios en tiempo real
-function renderDoctors() {
-  const filtered = DOCTORS_DATA.filter(doc => {
-    return state.selectedSpecialty === 'todas' || doc.specialty === state.selectedSpecialty;
-  });
-
-  const readableDate = formatReadableDate(state.selectedDate);
-  const specText = state.selectedSpecialty === 'todas'
-    ? 'todas las especialidades'
-    : state.selectedSpecialty;
-
-  dom.resultsSummary.textContent = `Mostrando ${filtered.length} médico(s) en ${specText} para el ${readableDate}.`;
-
-  // Banner informativo si el usuario está reprogramando una cita
-  let bannerHTML = '';
-  if (state.reschedulingId) {
-    const oldApp = state.appointments.find(a => a.id === state.reschedulingId);
-    if (oldApp) {
-      bannerHTML = `
-        <div class="reschedule-banner" role="status">
-          <div>
-            <strong>Modo Reprogramación:</strong> Selecciona un nuevo horario para <strong>${oldApp.patientName}</strong> (${oldApp.specialty}).
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="cancelReschedule()">Cancelar cambio</button>
-        </div>
-      `;
+  activeSegment: "seg1",
+  savedCount: 142,
+  aiInterventionApproved: false,
+  items: [
+    {
+      id: 1,
+      nombre: "Sofá de 2 cuerpos tapiz gris",
+      modalidad: "Donación",
+      estadoFisico: "Buen estado, sin manchas. Medidas: 160x85 cm.",
+      emoji: "🛋️",
+      fotoAlt: "Fotografía referencial de sofá gris de dos cuerpos en sala iluminada",
+      condicionFija: "Plazo fijo: 48h · Retiro en 1er piso a cargo del interesado.",
+      operativo: true,
+      reservado: false
+    },
+    {
+      id: 2,
+      nombre: "Escritorio de madera + Silla ergonómica",
+      modalidad: "Trueque",
+      estadoFisico: "Estructura firme de pino. Trueque por estantería o lámpara de pie.",
+      emoji: "🪑",
+      fotoAlt: "Fotografía referencial de escritorio de madera natural con silla negra",
+      condicionFija: "Plazo fijo: 72h · Intercambio en punto seguro o domicilio.",
+      operativo: true,
+      reservado: false
+    },
+    {
+      id: 3,
+      nombre: "Lote ropa de abrigo invierno (Talla M)",
+      modalidad: "Donación",
+      estadoFisico: "4 casacas limpias y dobladas en caja sellada.",
+      emoji: "🧥",
+      fotoAlt: "Fotografía referencial de casacas de invierno dobladas y limpias",
+      condicionFija: "Plazo fijo: 24h · Entrega en portería sin costo.",
+      operativo: true,
+      reservado: false
+    },
+    {
+      id: 4,
+      nombre: "Licuadora de vidrio 1.5L + Tostadora",
+      modalidad: "Trueque",
+      estadoFisico: "Funcionando al 100%. Busco ollas de acero o juego de platos.",
+      emoji: " blender 🥤",
+      fotoAlt: "Fotografía referencial de licuadora de vaso de vidrio y tostadora",
+      condicionFija: "Plazo fijo: 48h · Prueba eléctrica obligatoria al entregar.",
+      operativo: true,
+      reservado: false
     }
-  }
+  ]
+};
 
-  const cardsHTML = filtered.map(doctor => {
-    const slotsHTML = doctor.slots.map(time => {
-      const isOccupied = isSlotBooked(doctor.id, state.selectedDate, time);
-      return `
-        <button 
-          type="button" 
-          class="slot-btn" 
-          ${isOccupied ? 'disabled aria-label="Horario ocupado ' + time + '"' : 'aria-label="Reservar a las ' + time + ' con ' + doctor.name + '"'}
-          onclick="openBookingModal('${doctor.id}', '${time}')">
-          ${time}
-        </button>
-      `;
-    }).join('');
+// Elementos DOM principales
+const viewSections = {
+  seg1: document.getElementById("view-seg1"),
+  seg2: document.getElementById("view-seg2"),
+  seg3: document.getElementById("view-seg3")
+};
 
-    return `
-      <article class="doctor-card" role="listitem">
-        <div class="doctor-top">
-          <div class="doctor-avatar" aria-hidden="true">${doctor.initials}</div>
-          <div>
-            <span class="specialty-pill">${doctor.specialty}</span>
-            <h3 class="doctor-name">${doctor.name}</h3>
-            <p class="doctor-meta">${doctor.cmp} &bull; ${doctor.office}</p>
-          </div>
+const segmentSelect = document.getElementById("segment-select");
+const tabButtons = document.querySelectorAll(".tab-btn");
+const bottomNavButtons = document.querySelectorAll(".bottom-nav-btn");
+const liveToast = document.getElementById("live-toast");
+
+// Notificación accesible inmediata
+function showFeedback(message, isAlert = false) {
+  liveToast.textContent = message;
+  liveToast.classList.remove("hidden", "alert-mode");
+  if (isAlert) liveToast.classList.add("alert-mode");
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => {
+    liveToast.classList.add("hidden");
+  }, 5500);
+}
+
+// ==========================================================================
+// 1. NAVEGACIÓN Y CAMBIO DINÁMICO ENTRE LOS 3 SEGMENTOS
+// ==========================================================================
+function switchSegment(targetSeg) {
+  state.activeSegment = targetSeg;
+
+  Object.keys(viewSections).forEach((key) => {
+    viewSections[key].classList.toggle("hidden", key !== targetSeg);
+    viewSections[key].classList.toggle("active", key === targetSeg);
+  });
+
+  segmentSelect.value = targetSeg;
+
+  tabButtons.forEach((btn) => {
+    const isSelected = btn.dataset.target === targetSeg;
+    btn.classList.toggle("active", isSelected);
+    btn.setAttribute("aria-selected", String(isSelected));
+  });
+
+  bottomNavButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.target === targetSeg);
+  });
+
+  // Cerrar menú hamburguesa en móvil al seleccionar
+  const navMenu = document.getElementById("nav-menu");
+  const hamburgerBtn = document.getElementById("hamburger-btn");
+  navMenu.classList.remove("open");
+  hamburgerBtn.setAttribute("aria-expanded", "false");
+
+  renderAllViews();
+}
+
+segmentSelect.addEventListener("change", (e) => switchSegment(e.target.value));
+tabButtons.forEach((btn) => btn.addEventListener("click", () => switchSegment(btn.dataset.target)));
+bottomNavButtons.forEach((btn) => btn.addEventListener("click", () => switchSegment(btn.dataset.target)));
+
+// Menú Hamburguesa Móvil
+document.getElementById("hamburger-btn").addEventListener("click", function () {
+  const navMenu = document.getElementById("nav-menu");
+  const isOpen = navMenu.classList.toggle("open");
+  this.setAttribute("aria-expanded", String(isOpen));
+});
+
+// ==========================================================================
+// 2. RENDERIZADO DE VISTA 1: OFERENTES (Ficha única + Cancelación emergencia)
+// ==========================================================================
+function renderSegment1() {
+  const grid = document.getElementById("seg1-catalog-grid");
+  grid.innerHTML = "";
+
+  state.items.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "item-card";
+
+    const statusBadge = item.operativo
+      ? `<span class="badge badge-success">● Disponible en Catálogo</span>`
+      : `<span class="badge badge-danger">● Cancelado / En Reasignación</span>`;
+
+    card.innerHTML = `
+      <div>
+        <div class="item-card-top">
+          <span class="badge badge-neutral">${item.modalidad}</span>
+          ${statusBadge}
         </div>
-        <div>
-          <span class="slots-label">Horarios disponibles (${readableDate}):</span>
-          <div class="slots-list">
-            ${slotsHTML}
-          </div>
+        <h3>${item.emoji.replace("blender ", "")} ${item.nombre}</h3>
+        <p>${item.estadoFisico}</p>
+        <div class="fixed-rule-box">
+          <strong>Condición fija:</strong> ${item.condicionFija}
         </div>
-      </article>
+      </div>
+      <div>
+        ${
+          item.operativo
+            ? `<button type="button" class="btn btn-danger-outline btn-full" onclick="emergencyCancel(${item.id})">
+                 🚨 Cancelación de Trato de Emergencia
+               </button>`
+            : `<button type="button" class="btn btn-outline btn-full" onclick="reactivateItem(${item.id})">
+                 ↻ Reactivar Publicación
+               </button>`
+        }
+      </div>
     `;
-  }).join('');
-
-  dom.doctorsGrid.innerHTML = bannerHTML + cardsHTML;
+    grid.appendChild(card);
+  });
 }
 
-function isSlotBooked(doctorId, date, time) {
-  return state.appointments.some(app =>
-    app.doctorId === doctorId &&
-    app.date === date &&
-    app.time === time &&
-    app.id !== state.reschedulingId
-  );
-}
-
-// Flujo de reserva (Modal)
-window.openBookingModal = function(doctorId, time) {
-  const doctor = DOCTORS_DATA.find(d => d.id === doctorId);
-  if (!doctor) return;
-
-  state.pendingSlot = { doctorId, time };
-
-  // Resetear estados visuales del modal
-  dom.bookingFormStep.hidden = false;
-  dom.receiptStep.hidden = true;
-  dom.nameError.textContent = '';
-  dom.dniError.textContent = '';
-
-  // Si viene de reprogramación, precargar datos del paciente
-  if (state.reschedulingId) {
-    const existing = state.appointments.find(a => a.id === state.reschedulingId);
-    dom.modalTitle.textContent = 'Confirmar Reprogramación';
-    if (existing) {
-      dom.patientName.value = existing.patientName;
-      dom.patientDni.value = existing.patientDni;
-    }
-  } else {
-    dom.modalTitle.textContent = 'Confirmar Reserva de Cita';
-    dom.confirmBookingForm.reset();
-  }
-
-  dom.selectedSlotSummary.innerHTML = `
-    <p><strong>Especialidad:</strong> ${doctor.specialty}</p>
-    <p><strong>Médico:</strong> ${doctor.name}</p>
-    <p><strong>Fecha y Hora:</strong> ${formatReadableDate(state.selectedDate)} a las <strong>${time} hrs</strong></p>
-    <p><strong>Ubicación:</strong> ${doctor.office}</p>
-  `;
-
-  dom.bookingModal.hidden = false;
-  dom.patientName.focus();
-};
-
-function closeModal() {
-  dom.bookingModal.hidden = true;
-  state.pendingSlot = null;
-}
-
-function handleBookingSubmit(e) {
+// Registrar una única vez una descripción de elemento
+document.getElementById("form-registro-unico").addEventListener("submit", (e) => {
   e.preventDefault();
+  const nombre = document.getElementById("reg-nombre").value.trim();
+  const modalidad = document.getElementById("reg-modalidad").value;
+  const estadoFisico = document.getElementById("reg-estado-fisico").value.trim();
 
-  const name = dom.patientName.value.trim();
-  const dni = dom.patientDni.value.trim();
-  let isValid = true;
+  if (!nombre || !estadoFisico) return;
 
-  dom.nameError.textContent = '';
-  dom.dniError.textContent = '';
-
-  if (name.length < 3) {
-    dom.nameError.textContent = 'Por favor, ingresa tu nombre y apellido completo.';
-    isValid = false;
-  }
-
-  if (!/^\d{8}$/.test(dni)) {
-    dom.dniError.textContent = 'Ingresa un número de DNI válido de 8 dígitos.';
-    isValid = false;
-  }
-
-  if (!isValid || !state.pendingSlot) return;
-
-  const doctor = DOCTORS_DATA.find(d => d.id === state.pendingSlot.doctorId);
-
-  // Si es reprogramación, eliminar la cita anterior
-  if (state.reschedulingId) {
-    state.appointments = state.appointments.filter(a => a.id !== state.reschedulingId);
-    state.reschedulingId = null;
-  }
-
-  const newAppointment = {
-    id: 'MT-' + Math.floor(1000 + Math.random() * 9000),
-    doctorId: doctor.id,
-    doctorName: doctor.name,
-    specialty: doctor.specialty,
-    office: doctor.office,
-    date: state.selectedDate,
-    time: state.pendingSlot.time,
-    patientName: name,
-    patientDni: dni,
-    preparation: doctor.preparation
+  const newItem = {
+    id: Date.now(),
+    nombre,
+    modalidad,
+    estadoFisico,
+    emoji: modalidad === "Donación" ? "🎁" : "🤝",
+    fotoAlt: `Imagen referencial verificada de ${nombre}`,
+    condicionFija: "Plazo fijo: 48h · Condiciones estandarizadas por Rehusa Hogar.",
+    operativo: true,
+    reservado: false
   };
 
-  state.appointments.unshift(newAppointment);
-  saveAppointments();
+  state.items.unshift(newItem);
+  e.target.reset();
+  renderAllViews();
+  showFeedback(`✅ "${nombre}" registrado una sola vez. El Chat IA ya responde dudas con esta ficha.`);
+});
 
-  // Actualizar vistas y mostrar comprobante digital
-  renderDoctors();
-  renderAppointments();
-  showReceipt(newAppointment);
-}
+// Cancelación de trato de emergencia
+window.emergencyCancel = function (id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+  item.operativo = false;
+  item.reservado = false;
+  renderAllViews();
+  showFeedback(
+    `🚨 Cancelación de emergencia activada para "${item.nombre}". Se notificó al interesado y se pausó el recojo sin penalización.`,
+    true
+  );
+};
 
-function showReceipt(appointment) {
-  dom.modalTitle.textContent = 'Comprobante Digital de Cita';
-  dom.bookingFormStep.hidden = true;
-  dom.receiptStep.hidden = false;
+window.reactivateItem = function (id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+  item.operativo = true;
+  renderAllViews();
+  showFeedback(`✅ "${item.nombre}" vuelve a estar disponible en el catálogo.`);
+};
 
-  dom.receiptCode.textContent = appointment.id;
-  dom.receiptDetails.innerHTML = `
-    <p><strong>Paciente:</strong> ${appointment.patientName} (DNI: ${appointment.patientDni})</p>
-    <p><strong>Especialidad:</strong> ${appointment.specialty}</p>
-    <p><strong>Médico:</strong> ${appointment.doctorName}</p>
-    <p><strong>Fecha y Hora:</strong> ${formatReadableDate(appointment.date)} — <strong>${appointment.time} hrs</strong></p>
-    <p><strong>Consultorio:</strong> ${appointment.office}</p>
-  `;
+// Simulador de Chat IA Automatizado para dudas frecuentes
+document.getElementById("btn-test-chat").addEventListener("click", () => {
+  const input = document.getElementById("ai-chat-input");
+  const log = document.getElementById("ai-chat-log");
+  const question = input.value.trim() || "¿Cuáles son las medidas y quién cubre el traslado?";
+  const activeItem = state.items.find((i) => i.operativo) || state.items[0];
 
-  dom.prepChecklist.innerHTML = appointment.preparation.map((item, idx) => `
-    <li>
-      <label for="prep-${idx}">
-        <input type="checkbox" id="prep-${idx}" />
-        <span>${item}</span>
-      </label>
-    </li>
-  `).join('');
-}
+  const userMsg = document.createElement("p");
+  userMsg.className = "chat-msg";
+  userMsg.innerHTML = `<strong>Interesado:</strong> ${question}`;
 
-// Gestión de "Mis Citas" (Reprogramar y Cancelar)
-function renderAppointments() {
-  dom.navCitasCount.textContent = state.appointments.length;
+  const botMsg = document.createElement("p");
+  botMsg.className = "chat-msg bot";
+  botMsg.innerHTML = `<strong>IA Rehusa (Auto):</strong> Según la ficha única de <em>${activeItem.nombre}</em>: "${activeItem.estadoFisico}". Regla fija: ${activeItem.condicionFija}`;
 
-  if (state.appointments.length === 0) {
-    dom.appointmentsContainer.innerHTML = `
-      <div class="empty-state">
-        <h3>Aún no tienes citas programadas</h3>
-        <p>Selecciona una especialidad y un horario disponible en el catálogo superior para reservar tu turno.</p>
-      </div>
-    `;
-    return;
+  log.appendChild(userMsg);
+  log.appendChild(botMsg);
+  log.scrollTop = log.scrollHeight;
+  input.value = "";
+});
+
+// ==========================================================================
+// 3. RENDERIZADO DE VISTA 2: ENFOQUE INCLUSIVO (Donación vs Trueque + Voz)
+// ==========================================================================
+function speakText(text) {
+  const simpleBox = document.getElementById("voice-simple-output");
+  simpleBox.textContent = text;
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "es-ES";
+    utterance.rate = 0.95; // Ritmo pausado para mayor comprensión
+    window.speechSynthesis.speak(utterance);
+  } else {
+    showFeedback("🔊 Lectura en pantalla activada: " + text);
   }
+}
 
-  dom.appointmentsContainer.innerHTML = state.appointments.map(app => `
-    <article class="appointment-card">
-      <div class="appointment-header">
-        <strong>Código: ${app.id}</strong>
-        <span class="status-badge">Confirmada</span>
+function renderSegment2() {
+  const donacionList = document.getElementById("seg2-donacion-list");
+  const truequeList = document.getElementById("seg2-trueque-list");
+  donacionList.innerHTML = "";
+  truequeList.innerHTML = "";
+
+  const availableItems = state.items.filter((i) => i.operativo);
+
+  availableItems.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "inclusive-card";
+
+    const speechScript = `Objeto para ${item.modalidad}: ${item.nombre}. Características: ${item.estadoFisico}. Condición fija de entrega: ${item.condicionFija}.`;
+
+    card.innerHTML = `
+      <div class="inclusive-visual" role="img" aria-label="${item.fotoAlt}">
+        <span class="inclusive-emoji" aria-hidden="true">${item.emoji.replace("blender ", "")}</span>
+        <small>Imagen referencial verificada</small>
       </div>
-      <div class="appointment-details">
-        <p><strong>Paciente:</strong> ${app.patientName} (DNI: ${app.patientDni})</p>
-        <p><strong>Especialidad:</strong> ${app.specialty} &bull; ${app.doctorName}</p>
-        <p><strong>Fecha y Hora:</strong> ${formatReadableDate(app.date)} a las <strong>${app.time} hrs</strong></p>
-        <p><strong>Lugar:</strong> ${app.office}</p>
-      </div>
-      <div class="appointment-prep">
-        <strong>Indicaciones de preparación:</strong>
-        <ul>
-          ${app.preparation.map(req => `<li>${req}</li>`).join('')}
+      <div class="inclusive-content">
+        <span class="badge ${item.modalidad === "Donación" ? "badge-success" : "badge-ai"}">
+          ${item.modalidad.toUpperCase()}
+        </span>
+        <h3>${item.nombre}</h3>
+        <ul class="inclusive-specs">
+          <li><strong>Características:</strong> ${item.estadoFisico}</li>
+          <li><strong>Regla Fija:</strong> ${item.condicionFija}</li>
         </ul>
       </div>
-      <div class="appointment-actions">
-        <button type="button" class="btn btn-outline btn-sm" onclick="startReschedule('${app.id}')">
-          Reprogramar Cita
+      <div class="inclusive-actions">
+        <button type="button" class="btn btn-outline btn-full" onclick='speakText(${JSON.stringify(speechScript)})'>
+          🔊 Escuchar Ficha
         </button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="cancelAppointment('${app.id}')">
-          Cancelar Cita
+        <button type="button" class="btn btn-primary btn-full" onclick="confirmInclusiveAction(${item.id})">
+          ${item.reservado ? "✓ Acuerdo Solicitado" : item.modalidad === "Donación" ? "1-Paso: Solicitar Donación" : "1-Paso: Proponer Trueque"}
         </button>
       </div>
-    </article>
-  `).join('');
+    `;
+
+    if (item.modalidad === "Donación") {
+      donacionList.appendChild(card);
+    } else {
+      truequeList.appendChild(card);
+    }
+  });
 }
 
-window.startReschedule = function(appointmentId) {
-  const app = state.appointments.find(a => a.id === appointmentId);
-  if (!app) return;
-
-  state.reschedulingId = appointmentId;
-  state.selectedSpecialty = app.specialty;
-  state.selectedDate = app.date;
-
-  dom.filterSpecialty.value = app.specialty;
-  dom.filterDate.value = app.date;
-
-  renderDoctors();
-  document.getElementById('especialidades').scrollIntoView({ behavior: 'smooth' });
+window.confirmInclusiveAction = function (id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+  item.reservado = true;
+  renderAllViews();
+  const msg = `Acuerdo iniciado para ${item.nombre}. Condición fija bloqueada: ${item.condicionFija}`;
+  speakText(msg);
+  showFeedback(`✅ ${msg}`);
 };
 
-window.cancelReschedule = function() {
-  state.reschedulingId = null;
-  renderDoctors();
-};
+// Controles reales de accesibilidad
+document.getElementById("btn-large-text").addEventListener("click", function () {
+  const active = document.documentElement.classList.toggle("large-text");
+  this.setAttribute("aria-pressed", String(active));
+  showFeedback(active ? "🔍 Texto Grande (+25%) activado." : "Tamaño de texto estándar restaurado.");
+});
 
-window.cancelAppointment = function(appointmentId) {
-  const confirmed = window.confirm('¿Estás seguro de que deseas cancelar esta cita médica?');
-  if (!confirmed) return;
+document.getElementById("btn-high-contrast").addEventListener("click", function () {
+  const active = document.body.classList.toggle("high-contrast");
+  this.setAttribute("aria-pressed", String(active));
+  showFeedback(active ? "🌓 Modo Alto Contraste activado." : "Paleta crema-azul-naranja restaurada.");
+});
 
-  state.appointments = state.appointments.filter(a => a.id !== appointmentId);
-  if (state.reschedulingId === appointmentId) {
-    state.reschedulingId = null;
-  }
+document.getElementById("btn-read-summary").addEventListener("click", () => {
+  const disponibles = state.items.filter((i) => i.operativo);
+  const donaciones = disponibles.filter((i) => i.modalidad === "Donación").length;
+  const trueques = disponibles.filter((i) => i.modalidad === "Trueque").length;
+  speakText(
+    `Bienvenido a Rehusa Hogar. Hoy tenemos ${donaciones} objetos gratuitos en la sección de donación y ${trueques} objetos en la sección de trueque. Todos tienen plazos y reglas fijas para tu tranquilidad.`
+  );
+});
 
-  saveAppointments();
-  renderDoctors();
-  renderAppointments();
-};
+document.getElementById("btn-voice-stop").addEventListener("click", () => {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  showFeedback("⏹️ Lectura por voz detenida.");
+});
 
-function saveAppointments() {
-  localStorage.setItem('mediturno_appointments', JSON.stringify(state.appointments));
+// ==========================================================================
+// 4. RENDERIZADO DE VISTA 3: ORGANIZACIÓN INTERMEDIARIA (Condiciones Fijas)
+// ==========================================================================
+function renderSegment3() {
+  const list = document.getElementById("seg3-items-list");
+  list.innerHTML = "";
+
+  document.getElementById("kpi-agreements-count").textContent = state.items.filter((i) => i.operativo).length + 24;
+
+  state.items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "operator-row";
+
+    row.innerHTML = `
+      <div>
+        <span class="status-pill ${item.operativo ? "operativo" : "mantenimiento"}">
+          ${item.operativo ? "OPERATIVO / REGLA FIJA ACTIVA" : "MANTENIMIENTO / EN REVISIÓN"}
+        </span>
+        <h3 style="margin: 0.4rem 0 0.2rem; font-size: 1.05rem;">${item.nombre} (${item.modalidad})</h3>
+        <p style="margin: 0; font-size: 0.9rem;">${item.condicionFija}</p>
+      </div>
+      <div>
+        <button
+          type="button"
+          class="btn ${item.operativo ? "btn-outline" : "btn-secondary"}"
+          aria-pressed="${item.operativo}"
+          onclick="toggleOperatorStatus(${item.id})"
+        >
+          ${item.operativo ? "Pasar a Revisión" : "Activar Operativo"}
+        </button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
 }
 
-// Arrancar aplicación
-document.addEventListener('DOMContentLoaded', init);
+window.toggleOperatorStatus = function (id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+  item.operativo = !item.operativo;
+  renderAllViews();
+  showFeedback(
+    `Estado actualizado: "${item.nombre}" ahora está en ${item.operativo ? "OPERATIVO" : "MANTENIMIENTO / REVISIÓN"}.`,
+    !item.operativo
+  );
+};
+
+// Aprobar Alerta Predictiva IA
+document.getElementById("btn-approve-ai").addEventListener("click", function () {
+  if (state.aiInterventionApproved) return;
+  state.aiInterventionApproved = true;
+  state.savedCount += 1;
+  document.getElementById("kpi-saved-count").textContent = state.savedCount;
+  this.textContent = "✓ Protocolo Fijo Aplicado por Operador";
+  this.disabled = true;
+  showFeedback("✅ Intervención aprobada: se envió plazo fijo de 24h y opción de transporte solidario a ambas partes.");
+});
+
+// Formulario rápido para registrar nuevas condiciones fijas para ambas partes
+document.getElementById("form-fixed-condition").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const categoria = document.getElementById("cond-categoria").value;
+  const tiempo = document.getElementById("cond-tiempo").value.trim();
+  const responsabilidad = document.getElementById("cond-responsabilidad").value.trim();
+
+  if (!tiempo || !responsabilidad) return;
+
+  state.items.unshift({
+    id: Date.now(),
+    nombre: `Protocolo Estandarizado: ${categoria}`,
+    modalidad: "Trueque",
+    estadoFisico: `Regla oficial para categoría ${categoria}.`,
+    emoji: "📋",
+    fotoAlt: `Protocolo de condiciones fijas para ${categoria}`,
+    condicionFija: `${tiempo} · ${responsabilidad}`,
+    operativo: true,
+    reservado: false
+  });
+
+  e.target.reset();
+  renderAllViews();
+  showFeedback(`✅ Nueva condición fija publicada para ambas partes en "${categoria}".`);
+});
+
+// Renderizado global sincronizado
+function renderAllViews() {
+  renderSegment1();
+  renderSegment2();
+  renderSegment3();
+}
+
+// Inicialización
+renderAllViews();
