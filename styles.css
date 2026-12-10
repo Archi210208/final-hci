@@ -1,0 +1,813 @@
+/* ==========================================================================
+   VARIABLES DE DISEÑO CLÍNICO Y ACCESIBILIDAD (ALTO CONTRASTE)
+   ========================================================================== */
+:root {
+  --color-primary: #0F62FE;
+  --color-primary-dark: #0043CE;
+  --color-primary-light: #E8F0FE;
+  --color-bg: #F4F7FB;
+  --color-surface: #FFFFFF;
+  --color-text: #121619;
+  --color-text-muted: #4D5358;
+  --color-border: #C1C7CD;
+  --color-success: #198038;
+  --color-success-bg: #DEFBE6;
+  --color-danger: #DA1E28;
+  --color-danger-bg: #FFF1F1;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 2px 6px rgba(18, 22, 25, 0.06);
+  --shadow-md: 0 8px 24px rgba(18, 22, 25, 0.12);
+
+  /* Tipografía amplia y legible para adultos mayores */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --text-base: 1.125rem; /* 18px base */
+  --text-lg: 1.25rem;    /* 20px */
+  --text-xl: 1.5rem;     /* 24px */
+  --text-2xl: 2rem;      /* 32px */
+  --touch-target: 52px;  /* Área táctil mínima cómoda */
+}
+
+/* ==========================================================================
+   RESET Y BASE
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p {
+  margin-top: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+/* ==========================================================================
+   HEADER RESPONSIVE
+   ========================================================================== */
+.site-header {
+  background-color: var(--color-surface);
+  border-bottom: 2px solid #E0E6ED;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--color-text);
+  font-size: 1.5rem;
+}
+
+.logo-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 1.6rem;
+  border-radius: var(--radius-sm);
+}
+
+.logo-text strong {
+  color: var(--color-primary);
+}
+
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1rem;
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hamburger {
+  width: 20px;
+  height: 2px;
+  background-color: currentColor;
+  position: relative;
+  display: inline-block;
+}
+
+.hamburger::before,
+.hamburger::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 2px;
+  background-color: currentColor;
+}
+
+.hamburger::before { top: -6px; }
+.hamburger::after { top: 6px; }
+
+.main-nav {
+  display: none;
+  width: 100%;
+  padding: 1rem 0;
+  border-top: 1px solid #E0E6ED;
+}
+
+.main-nav.is-open {
+  display: block;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  text-decoration: none;
+  color: var(--color-text);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.2s;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.badge {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  margin-left: 0.4rem;
+}
+
+@media (min-width: 768px) {
+  .menu-toggle {
+    display: none;
+  }
+
+  .main-nav {
+    display: block;
+    width: auto;
+    padding: 0;
+    border-top: none;
+  }
+
+  .nav-list {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+/* ==========================================================================
+   HERO Y BUSCADOR
+   ========================================================================== */
+.hero-section {
+  background: linear-gradient(180deg, #E8F0FE 0%, var(--color-bg) 100%);
+  padding: 2.5rem 0 2rem;
+}
+
+.hero-content {
+  max-width: 720px;
+  margin-bottom: 1.75rem;
+}
+
+.hero-tag {
+  display: inline-block;
+  background-color: var(--color-surface);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
+}
+
+.hero-content h1 {
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
+  line-height: 1.2;
+  color: var(--color-text);
+  margin-bottom: 0.75rem;
+}
+
+.hero-subtitle {
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+  margin-bottom: 0;
+}
+
+.search-card {
+  background-color: var(--color-surface);
+  border: 2px solid #D0D7DE;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-md);
+}
+
+.search-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .search-grid {
+    grid-template-columns: 1.2fr 1fr auto;
+    align-items: end;
+  }
+}
+
+/* ==========================================================================
+   FORMULARIOS Y BOTONES ACCESIBLES
+   ========================================================================== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+label {
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 1.05rem;
+}
+
+input[type="text"],
+input[type="date"],
+select {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0.65rem 0.95rem;
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--color-text);
+  background-color: #FFFFFF;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--color-primary);
+}
+
+.error-msg {
+  color: var(--color-danger);
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-height: 1.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--touch-target);
+  padding: 0.75rem 1.5rem;
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.99);
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-dark);
+}
+
+.btn-outline {
+  background-color: #FFFFFF;
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary);
+}
+
+.btn-outline:hover {
+  background-color: var(--color-primary-light);
+}
+
+.btn-danger {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.btn-danger:hover {
+  background-color: var(--color-danger);
+  color: #FFFFFF;
+}
+
+.btn-sm {
+  min-height: 46px;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ==========================================================================
+   SECCIONES Y CATÁLOGO DE MÉDICOS
+   ========================================================================== */
+.section-block {
+  padding: 2.75rem 0;
+}
+
+.section-alt {
+  background-color: #EBF1F8;
+  border-top: 1px solid #D8E1EB;
+  border-bottom: 1px solid #D8E1EB;
+}
+
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  .section-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.section-header h2 {
+  font-size: var(--text-xl);
+  margin-bottom: 0.25rem;
+}
+
+.section-desc {
+  color: var(--color-text-muted);
+  margin-bottom: 0;
+}
+
+.doctors-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .doctors-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.doctor-card {
+  background-color: var(--color-surface);
+  border: 2px solid #DCE3EC;
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.doctor-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.doctor-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  font-size: 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid var(--color-primary);
+}
+
+.specialty-pill {
+  display: inline-block;
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  margin-bottom: 0.35rem;
+}
+
+.doctor-name {
+  font-size: 1.3rem;
+  margin-bottom: 0.2rem;
+}
+
+.doctor-meta {
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0;
+}
+
+.slots-label {
+  display: block;
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 0.65rem;
+  color: var(--color-text);
+}
+
+.slots-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.65rem;
+}
+
+.slot-btn {
+  min-height: 48px;
+  padding: 0.5rem;
+  background-color: #FFFFFF;
+  color: var(--color-primary-dark);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.slot-btn:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.slot-btn:disabled {
+  background-color: #F2F4F8;
+  color: #6F7780;
+  border-color: #C1C7CD;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   MIS CITAS Y ADMISIÓN
+   ========================================================================== */
+.appointments-grid,
+.admission-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .appointments-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .admission-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.appointment-card,
+.info-card,
+.empty-state {
+  background-color: var(--color-surface);
+  border: 2px solid #DCE3EC;
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.appointment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #E0E6ED;
+}
+
+.status-badge {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+}
+
+.appointment-details p {
+  margin-bottom: 0.4rem;
+}
+
+.appointment-prep {
+  background-color: #F8FAFC;
+  border-left: 4px solid var(--color-primary);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.appointment-prep ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.appointment-actions .btn {
+  flex: 1 1 160px;
+}
+
+.reschedule-banner {
+  background-color: #FFF8E1;
+  border: 2px solid #F59E0B;
+  color: #121619;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   MODAL DE RESERVA Y COMPROBANTE
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(18, 22, 25, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 200;
+  overflow-y: auto;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  background-color: var(--color-surface);
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  margin: auto;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.modal-header h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.btn-close {
+  background: transparent;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.booking-summary-box {
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.booking-summary-box p {
+  margin-bottom: 0.3rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.modal-actions .btn {
+  flex: 1 1 140px;
+}
+
+/* Comprobante Digital */
+.receipt-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: var(--color-success-bg);
+  border: 2px solid var(--color-success);
+  color: #0E4A20;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1.25rem;
+}
+
+.receipt-check {
+  width: 44px;
+  height: 44px;
+  background-color: var(--color-success);
+  color: #FFFFFF;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.receipt-banner h3 {
+  margin-bottom: 0.15rem;
+  font-size: 1.2rem;
+}
+
+.receipt-banner p {
+  margin: 0;
+}
+
+.receipt-details {
+  background-color: #F8FAFC;
+  border: 1px solid #D0D7DE;
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.receipt-details p {
+  margin-bottom: 0.35rem;
+}
+
+.prep-checklist-box {
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  background-color: #FFFFFF;
+}
+
+.prep-checklist-box h4 {
+  margin-bottom: 0.25rem;
+  color: var(--color-primary-dark);
+}
+
+.checklist-hint {
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.checklist li label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0.4rem;
+  border-radius: 6px;
+}
+
+.checklist li label:hover {
+  background-color: var(--color-bg);
+}
+
+.checklist input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.site-footer {
+  background-color: #121619;
+  color: #FFFFFF;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.footer-inner p {
+  margin-bottom: 0.4rem;
+}
+
+.footer-note {
+  color: #C1C7CD;
+  font-size: 0.95rem;
+}
